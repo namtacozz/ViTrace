@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/services/firebase', () => ({
   auth: null,
@@ -8,6 +8,8 @@ vi.mock('../src/services/firebase', () => ({
   sha256Hex: async (input: string) => `mock_${input}`,
 }));
 
+import { ECONOMY_CONFIG } from '../src/config/economy';
+import { ALL_PEN_IDS, PENS, type PenRarity } from '../src/config/pens';
 import { createGame, matchHasBots } from '../src/engine/resolver';
 import { profileService } from '../src/services/profileService';
 import { roomService } from '../src/services/roomService';
@@ -214,5 +216,54 @@ describe('S2/S5(d) Match Ink Rewards & Bot Detection', () => {
       winReason: 'last_standing',
     });
     expect(forfeitWin.inkEarned).toBe(0);
+  });
+});
+
+describe('HOTFIX H2/H3 Economy & Firestore Sync Invariants', () => {
+  beforeEach(() => {
+    (profileService as unknown as { cached: unknown }).cached = null;
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('keeps ECONOMY_CONFIG.match.turnDurationSeconds unified at 60s', () => {
+    expect(ECONOMY_CONFIG.match.turnDurationSeconds).toBe(60);
+  });
+
+  it('keeps net single-roll duplicate gain <= +120 Ink for every rarity (firestore.rules ceiling)', () => {
+    expect(ECONOMY_CONFIG.roll.duplicateRefund.legendary).toBe(200);
+    const rarities: PenRarity[] = ['common', 'rare', 'epic', 'legendary'];
+    for (const rarity of rarities) {
+      const netGain = ECONOMY_CONFIG.roll.duplicateRefund[rarity] - ECONOMY_CONFIG.roll.cost;
+      expect(netGain).toBeLessThanOrEqual(120);
+    }
+  });
+
+  it('caps rollPen() net ink delta at +100 when hitting a duplicate Legendary', () => {
+    const legendaryPool = ALL_PEN_IDS.filter((id) => PENS[id].rarity === 'legendary');
+    const cauVongIdx = legendaryPool.indexOf('cau_vong');
+    expect(cauVongIdx).toBeGreaterThanOrEqual(0);
+
+    const profile = profileService.getProfile();
+    const seededProfile = {
+      ...profile,
+      ink: 500,
+      pityLegendary: ECONOMY_CONFIG.roll.pity.legendaryMax - 1,
+    };
+    (profileService as unknown as { cached: unknown }).cached = seededProfile;
+
+    const pickRatio = (cauVongIdx + 0.01) / legendaryPool.length;
+    vi.spyOn(Math, 'random').mockReturnValue(pickRatio);
+
+    const result = profileService.rollPen();
+    expect(result).not.toBeNull();
+    expect(result!.rarity).toBe('legendary');
+    expect(result!.penId).toBe('cau_vong');
+    expect(result!.isNew).toBe(false);
+    expect(result!.refundInk).toBe(200);
+    expect(result!.profile.ink - 500).toBe(100);
+    expect(result!.profile.ink - 500).toBeLessThanOrEqual(120);
   });
 });

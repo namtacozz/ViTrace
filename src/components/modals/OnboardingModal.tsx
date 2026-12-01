@@ -12,9 +12,10 @@ export interface OnboardingModalProps {
 
 export const OnboardingModal: React.FC<OnboardingModalProps> = ({ open, onComplete }) => {
   const { dict, profile } = useTheme();
-  const [name, setName] = useState(
-    profile.displayName.startsWith('Player ') ? '' : profile.displayName
-  );
+  const isDefaultPlayerName =
+    profile.displayName.startsWith('Player ') ||
+    profile.displayName.startsWith('Người chơi ');
+  const [name, setName] = useState(isDefaultPlayerName ? '' : profile.displayName);
   const [avatarId, setAvatarId] = useState<AvatarId>(profile.avatarId);
   const openedAtRef = useRef<number>(Date.now());
 

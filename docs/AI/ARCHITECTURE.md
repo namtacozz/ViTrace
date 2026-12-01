@@ -15,7 +15,7 @@ ViTrace/
 │   ├── main.tsx                       # Entry point React
 │   ├── config/                        # Cấu hình tĩnh (ZERO DOM / React / Firebase)
 │   │   ├── pens.ts                    # 70 Bút (32/21/13/4), ma trận counteredBy, PenTargetType, Bộ khởi đầu
-│   │   ├── economy.ts                 # Thưởng Mực (50/25 & Bot 15/8), giá Roll 100, tỉ lệ 71.5%/20.5%/6.8%/1.2%, Pity 10/30/80, ngưỡng heartbeat/disconnect
+│   │   ├── economy.ts                 # Thưởng Mực (50/25 & Bot 15/8), giá Roll 100, hoàn trùng 20/50/120/200, Pity 10/30/80, lượt 60s, heartbeat/disconnect
 │   │   └── i18n.ts                    # Từ điển song ngữ vi / en cho toàn bộ 70 Bút, Auth, Lobby Bot, Telemetry
 │   ├── engine/                        # Lõi luật tất định (ZERO DOM / React / Firebase)
 │   │   ├── types.ts                   # GameState (hasBots), PlayerState (trail, anchoredTurns), EdgeMark, BoardMark, LastTurnAction
@@ -69,7 +69,7 @@ ViTrace/
 │       └── RollPage.tsx               # Gacha 4 bậc (71.5%/20.5%/6.8%/1.2%) + Reel + Cinematic Overlay
 └── tests/
     ├── resolver.test.ts               # 61 unit tests (70 Bút, Vạch ở khe, 2-phase, anchor/cleanse, checkPermanentExitLaw)
-    ├── reward.test.ts                 # 5 unit tests thưởng Mực theo GameState.hasBots & last_standing
+    ├── reward.test.ts                 # 8 unit tests thưởng Mực theo GameState.hasBots, last_standing & bất biến H2/H3 (60s, duplicateRefund <= +120)
     ├── firestore.rules.test.ts        # 11 tests bảo mật Firestore Rules + Commit-Reveal tugChoices (chạy trên Emulator)
     └── balance.sim.ts                 # Mô phỏng hàng loạt trận Bot kiểm tra cân bằng 70 Bút
 ```

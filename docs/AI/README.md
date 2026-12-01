@@ -7,7 +7,7 @@
 
 1. **[PROJECT_STATUS.md](./PROJECT_STATUS.md)** — Game đã làm đến đâu, test/build hiện tại, những gì đang hoạt động và những việc cần làm tiếp.
 2. **[ARCHITECTURE.md](./ARCHITECTURE.md)** — Bản đồ thư mục `src/`, luồng dữ liệu trận đấu, mô hình **Vạch ở khe (`EdgeMark`)**, dịch vụ Offline/Firebase.
-3. **[DECISIONS.md](./DECISIONS.md)** — Các quyết định kiến trúc (ADR-001 đến ADR-019) đã chốt, không tự ý đảo ngược.
+3. **[DECISIONS.md](./DECISIONS.md)** — Các quyết định kiến trúc (ADR-001 đến ADR-020) đã chốt, không tự ý đảo ngược.
 4. **[DESIGN_RULES.md](./DESIGN_RULES.md)** — Quy tắc giao diện **ViT Cozy Monoline Doodle** (tokens, màu 4 người chơi, danh sách cấm).
 5. **[../GDD.md](../GDD.md)** — Tài liệu thiết kế game gốc (luật chơi, 70 cây Bút, kinh tế Mực).
 

@@ -151,8 +151,21 @@ export const ActionChoiceModal: React.FC<ActionChoiceModalProps> = ({
               {dict.match.drawAction} ({penT.name})
             </span>
             <PenMetaBadges penId={currentPenId} lang={language} compact />
-            <span className="text-caption" style={{ color: 'var(--ink-2)', textAlign: 'center', lineHeight: 1.25 }}>
-              {dict.match.actionChoiceDrawDesc}
+            <span
+              className="text-caption"
+              title={penT.effect}
+              style={{
+                color: 'var(--ink-2)',
+                textAlign: 'center',
+                lineHeight: 1.3,
+                fontSize: '11.5px',
+                display: '-webkit-box',
+                WebkitLineClamp: 3,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+              }}
+            >
+              {penT.effect || dict.match.actionChoiceDrawDesc}
             </span>
           </button>
         </div>

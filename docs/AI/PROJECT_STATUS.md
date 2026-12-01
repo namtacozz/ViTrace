@@ -3,17 +3,17 @@
 - **Cập nhật lần cuối:** `2026-12-01`
 - **Nhánh Git:** `main`
 - **Trạng thái Build / Test:**
-  - `npm test`: **PASS** (**66/66** passed: `tests/resolver.test.ts` **61/61** + `tests/reward.test.ts` **5/5**; `tests/firestore.rules.test.ts` 11/11 skipped khi không có Firebase Emulator)
+  - `npm test`: **PASS** (**69/69** passed: `tests/resolver.test.ts` **61/61** + `tests/reward.test.ts` **8/8**; `tests/firestore.rules.test.ts` 11/11 skipped khi không có Firebase Emulator)
   - `tests/firestore.rules.test.ts` (trên Firebase Firestore Emulator): **PASS** (**11/11** passed, bao gồm kiểm tra Commit-Reveal `tugChoices`)
   - `npx tsc --noEmit`: **PASS** (0 lỗi)
   - `npm run build`: **PASS** (86 modules, `dist/`)
   - Kiểm tra `DESIGN_RULES.md` & Mobile Playwright (`375×667` và `360×740`): **PASS** (0 `#000000`, 0 `box-shadow` có blur, 0 em-dash trong chuỗi UI, 0 tràn ngang, nút tương tác >= 44px, `Chốt` vừa khít viewport không cần cuộn)
-  - **Bộ 70 Cây Bút (32 Thường / 21 Hiếm / 13 Sử Thi / 4 Huyền Thoại):** Đã hoàn tất đại tu cân bằng, counterplay & UX (ADR-015), đợt tối ưu Gacha/Audio/VFX/Hộp Bút/Rules (ADR-016), Luật Lối Thoát chỉ cho Vạch vô hạn + Cộng dồn Bẫy ẩn (ADR-018), và Bot Sảnh Chờ + Thưởng Mực theo `hasBots` + Commit-Reveal Giằng Co + Telemetry 10 sự kiện S6 (ADR-019). Mô phỏng 4.000 ván 4 Bot Khó sau ADR-018: `AvgTurns 11.75 | Draw% 37.43% | T20% 2.48% | TugOfWar% 21.80% | Seats 24.02%–26.15%`.
+  - **Bộ 70 Cây Bút (32 Thường / 21 Hiếm / 13 Sử Thi / 4 Huyền Thoại):** Đã hoàn tất đại tu cân bằng, counterplay & UX (ADR-015), đợt tối ưu Gacha/Audio/VFX/Hộp Bút/Rules (ADR-016), Luật Lối Thoát chỉ cho Vạch vô hạn + Cộng dồn Bẫy ẩn (ADR-018), Bot Sảnh Chờ + Thưởng Mực theo `hasBots` + Commit-Reveal Giằng Co + Telemetry 10 sự kiện S6 (ADR-019), và HOTFIX H1–H5 đồng bộ 60s, hoàn trả Huyền thoại `200`, Guide/Onboarding/ActionChoiceModal (ADR-020). Mô phỏng 4.000 ván 4 Bot Khó sau ADR-018: `AvgTurns 11.75 | Draw% 37.43% | T20% 2.48% | TugOfWar% 21.80% | Seats 24.02%–26.15%`.
   - **Firebase Hosting (`vitrace-3d2f0`):** Live tại `https://vitrace-3d2f0.web.app`.
 
 ---
 
-## 1. Chi tiết Bộ Test Hiện có (`66` Unit Tests + `11` Firestore Rules Tests)
+## 1. Chi tiết Bộ Test Hiện có (`69` Unit Tests + `11` Firestore Rules Tests)
 
 ### A. `tests/resolver.test.ts` (56 tests)
 1. Khởi tạo trận 2P/3P/4P đúng góc xuất phát và Bút Chì khởi đầu.

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ECONOMY_CONFIG } from '../config/economy';
 import { PENS, type PenId } from '../config/pens';
 import { chooseBotIntent } from '../engine/bot';
 import { edgeDistanceFromCell, edgesShareVertex } from '../engine/pathfinding';
@@ -152,8 +153,7 @@ export const MatchPage: React.FC<MatchPageProps> = ({ roomCode, onExitMatch, onG
     if (!useOnline) return profile.deviceId;
     return authUid ?? roomService.getActivePlayerId(profile.deviceId, true);
   }, [authUid, profile.deviceId, room, isOnlineRoom]);
-  const isRookieTimer = room?.mode !== 'online' && profile.totalMatches < 3;
-  const turnDurationSeconds = 60;
+  const turnDurationSeconds = ECONOMY_CONFIG.match.turnDurationSeconds;
 
   const [timer, setTimer] = useState<{ turn: number; secondsLeft: number }>({
     turn: 0,
@@ -809,7 +809,7 @@ export const MatchPage: React.FC<MatchPageProps> = ({ roomCode, onExitMatch, onG
   const pausedRef = useRef(false);
   pausedRef.current = isPausedByModal;
 
-  // Turn countdown timer (20s for rookie < 3 matches, else 10s) with soft tick in last 3s (#33)
+  // Turn countdown timer (60s per turn from ECONOMY_CONFIG.match.turnDurationSeconds) with soft tick in last 3s (#33)
   useEffect(() => {
     if (!gameState || gameState.status !== 'playing' || isAnimating) return;
     const currentTurn = gameState.turn;
@@ -1699,7 +1699,7 @@ export const MatchPage: React.FC<MatchPageProps> = ({ roomCode, onExitMatch, onG
         viewerId={viewerId}
         secondsLeft={displaySeconds}
         maxSeconds={turnDurationSeconds}
-        isRookieTimer={isRookieTimer}
+        isRookieTimer={false}
         isAnimating={isAnimating}
         lockedPlayerIds={lockedPlayerIds}
         actionMode={actionMode}

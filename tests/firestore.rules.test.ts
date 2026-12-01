@@ -485,6 +485,12 @@ describe.skipIf(!hasEmulator)('Firestore Security Rules', () => {
 
     // Valid reward (+50) succeeds
     await assertSucceeds(updateDoc(doc(aliceDb, 'users', 'alice'), { ink: 150 }));
+
+    // Single-roll Legendary duplicate net gain (+100: -100 cost + 200 refund) succeeds under <= +120 ceiling
+    await assertSucceeds(updateDoc(doc(aliceDb, 'users', 'alice'), { ink: 250 }));
+
+    // +121 in a single update still fails
+    await assertFails(updateDoc(doc(aliceDb, 'users', 'alice'), { ink: 371 }));
   });
 
   it('enforces tugChoices commit-reveal rules for members, bots, and outsiders', async () => {

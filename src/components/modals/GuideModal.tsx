@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ECONOMY_CONFIG } from '../../config/economy';
+import { ALL_PEN_IDS, DECK_STRUCTURE } from '../../config/pens';
 import { useTheme } from '../layout/ThemeContext';
 import { soundEngine } from '../../audio/soundEngine';
 import { telemetryService } from '../../services/telemetryService';
@@ -50,6 +52,13 @@ export const GuideModal: React.FC<GuideModalProps> = ({ open, onClose }) => {
   if (!open) return null;
 
   const isVi = language === 'vi';
+  const turnSec = ECONOMY_CONFIG.match.turnDurationSeconds;
+  const totalPens = ALL_PEN_IDS.length;
+  const formattedDeckRequirement = dict.deck.requirement
+    .replace('{common}', String(DECK_STRUCTURE.common))
+    .replace('{rare}', String(DECK_STRUCTURE.rare))
+    .replace('{epic}', String(DECK_STRUCTURE.epic))
+    .replace('{legendary}', String(DECK_STRUCTURE.legendary));
 
   const steps = [
     {
@@ -74,8 +83,8 @@ export const GuideModal: React.FC<GuideModalProps> = ({ open, onClose }) => {
       title: isVi ? 'Mỗi lượt: Chọn Đi hoặc Vẽ' : 'Each Turn: Move or Draw',
       desc: dict.home.rule2,
       tip: isVi
-        ? 'Bạn có 10 giây mỗi lượt để chọn Di chuyển 1 bước hoặc dùng cây Bút đang cầm. Mọi lệnh giải quyết đồng thời.'
-        : 'You have 10 seconds per turn to either Move 1 step or Draw with your current pen. All intents resolve simultaneously.',
+        ? `Bạn có ${turnSec} giây mỗi lượt để chọn Di chuyển 1 bước hoặc dùng cây Bút đang cầm. Mọi lệnh giải quyết đồng thời.`
+        : `You have ${turnSec} seconds per turn to either Move 1 step or Draw with your current pen. All intents resolve simultaneously.`,
       visual: (
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           <div className="cozy-card" style={{ padding: '10px 14px', backgroundColor: 'var(--active)', textAlign: 'center' }}>
@@ -95,8 +104,8 @@ export const GuideModal: React.FC<GuideModalProps> = ({ open, onClose }) => {
       title: isVi ? 'Luật Lối Thoát & Giằng Co' : 'Exit Law & Tug-of-War',
       desc: `${dict.home.rule3} ${dict.home.rule4}`,
       tip: isVi
-        ? 'Tẩy/Gôm chạy trước, rồi đến Vẽ tường/bẫy, Dịch chuyển, Bùa, cuối cùng mới Đi. Không được bịt kín hoàn toàn đường về Tâm.'
-        : 'Erase/Push runs first, then Draw, Teleport, Buffs, and finally Move. You can never wall off all paths to Center.',
+        ? 'Vạch đặt ở khe giữa hai ô. Pha Vẽ giải quyết theo thứ tự Thường, Hiếm, Sử thi, Huyền thoại trước rồi đến pha Đi đồng thời. Cùng chạm ô Tâm sẽ bước vào Giằng Co (Vòng / Chấm / Gạch).'
+        : 'Walls sit on edges between two cells. Draw effects resolve by rarity (Common, Rare, Epic, Legendary) before simultaneous Moves. Reaching the Center together triggers Tug-of-War (Circle / Dot / Line).',
       visual: (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
           <span className="cozy-badge cozy-badge--matcha">{dict.match.tugCircle}</span>
@@ -108,15 +117,16 @@ export const GuideModal: React.FC<GuideModalProps> = ({ open, onClose }) => {
     {
       badge: isVi ? 'Bước 4 / 4' : 'Step 4 / 4',
       title: isVi ? 'Hộp Bút 12 Cây & Roll Mực' : '12-Pen Deck & Ink Roll',
-      desc: dict.deck.requirement,
+      desc: formattedDeckRequirement,
       tip: isVi
-        ? 'Thắng +50 Mực, Thua +25 Mực. Dùng 100 Mực để Roll mở khóa thêm Bút Hiếm và Huyền thoại trong 18 cây Bút!'
-        : 'Win +50 Ink, Loss +25 Ink. Spend 100 Ink to roll and unlock Rare & Legendary pens out of all 18 pens!',
+        ? `Thắng PvP +${ECONOMY_CONFIG.inkRewards.win} Mực, Thua +${ECONOMY_CONFIG.inkRewards.loss} Mực (ván có Bot +${ECONOMY_CONFIG.inkRewards.botWin}/+${ECONOMY_CONFIG.inkRewards.botLoss}). Dùng ${ECONOMY_CONFIG.roll.cost} Mực để Roll mở khóa thêm Bút Hiếm, Sử thi và Huyền thoại trong ${totalPens} cây Bút!`
+        : `PvP Win +${ECONOMY_CONFIG.inkRewards.win} Ink, Loss +${ECONOMY_CONFIG.inkRewards.loss} Ink (Bot match +${ECONOMY_CONFIG.inkRewards.botWin}/+${ECONOMY_CONFIG.inkRewards.botLoss}). Spend ${ECONOMY_CONFIG.roll.cost} Ink to roll and unlock Rare, Epic & Legendary pens out of ${totalPens} pens!`,
       visual: (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-          <span className="cozy-badge cozy-badge--common">6 {dict.rarities.common}</span>
-          <span className="cozy-badge cozy-badge--rare">4 {dict.rarities.rare}</span>
-          <span className="cozy-badge cozy-badge--legendary">2 {dict.rarities.legendary}</span>
+          <span className="cozy-badge cozy-badge--common">{DECK_STRUCTURE.common} {dict.rarities.common}</span>
+          <span className="cozy-badge cozy-badge--rare">{DECK_STRUCTURE.rare} {dict.rarities.rare}</span>
+          <span className="cozy-badge cozy-badge--epic">{DECK_STRUCTURE.epic} {dict.rarities.epic}</span>
+          <span className="cozy-badge cozy-badge--legendary">{DECK_STRUCTURE.legendary} {dict.rarities.legendary}</span>
         </div>
       ),
     },
@@ -155,6 +165,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({ open, onClose }) => {
           <button
             type="button"
             className="cozy-btn cozy-btn--sm cozy-btn--secondary"
+            style={{ minHeight: '44px' }}
             onClick={() => {
               soundEngine.play('click');
               handleCloseWithTelemetry('close');
