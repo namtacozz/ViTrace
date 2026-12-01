@@ -4,6 +4,9 @@
 
 ```text
 ViTrace/
+├── .github/workflows/ci.yml           # GitHub Actions CI (npm test, tsc --noEmit, npm run build)
+├── CONTRIBUTING.md                    # Hướng dẫn đóng góp, ranh giới kiến trúc & cổng kiểm tra
+├── vite.config.ts                     # Cấu hình Vite + manualChunks (vendor-react, vendor-firebase, game-engine, game-config)
 ├── public/
 │   └── logo.png                       # Logo ViTrace chính thức (icon, favicon, Home hero)
 ├── docs/
@@ -11,7 +14,7 @@ ViTrace/
 │   ├── FIREBASE_SETUP.md              # Hướng dẫn cấu hình Firebase (Auth Email/Google, Firestore, Rules)
 │   └── AI/                            # Bộ nhớ dự án cho AI Agent (tài liệu này)
 ├── src/
-│   ├── App.tsx                        # Điều hướng chính (Home, Lobby, Match, Deck, Roll) + OnboardingModal + AuthModal
+│   ├── App.tsx                        # Điều hướng chính (Home + lazy-load Lobby, Match, Deck, Roll qua Suspense) + OnboardingModal + AuthModal
 │   ├── main.tsx                       # Entry point React
 │   ├── config/                        # Cấu hình tĩnh (ZERO DOM / React / Firebase)
 │   │   ├── pens.ts                    # 70 Bút (32/21/13/4), ma trận counteredBy, PenTargetType, Bộ khởi đầu

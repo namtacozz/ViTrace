@@ -6,10 +6,11 @@
   - `npm test`: **PASS** (**69/69** passed: `tests/resolver.test.ts` **61/61** + `tests/reward.test.ts` **8/8**; `tests/firestore.rules.test.ts` 11/11 skipped khi không có Firebase Emulator)
   - `tests/firestore.rules.test.ts` (trên Firebase Firestore Emulator): **PASS** (**11/11** passed, bao gồm kiểm tra Commit-Reveal `tugChoices`)
   - `npx tsc --noEmit`: **PASS** (0 lỗi)
-  - `npm run build`: **PASS** (86 modules, `dist/`)
+  - `npm run build`: **PASS** (87 modules, 0 circular chunk; tách `vendor-react` 223.22 kB, `vendor-firebase` 515.07 kB, `index` 144.51 kB, `MatchPage` 137.24 kB, `game-engine` 79.72 kB, `game-config` 72.77 kB, `RollPage` 42.71 kB, `DeckPage` 17.58 kB, `LobbyPage` 13.62 kB vào `dist/`)
+  - **GitHub Actions CI & Open-Source:** Đã bổ sung `.github/workflows/ci.yml` (`npm test`, `tsc --noEmit`, `npm run build`) và `CONTRIBUTING.md`.
   - Kiểm tra `DESIGN_RULES.md` & Mobile Playwright (`375×667` và `360×740`): **PASS** (0 `#000000`, 0 `box-shadow` có blur, 0 em-dash trong chuỗi UI, 0 tràn ngang, nút tương tác >= 44px, `Chốt` vừa khít viewport không cần cuộn)
   - **Bộ 70 Cây Bút (32 Thường / 21 Hiếm / 13 Sử Thi / 4 Huyền Thoại):** Đã hoàn tất đại tu cân bằng, counterplay & UX (ADR-015), đợt tối ưu Gacha/Audio/VFX/Hộp Bút/Rules (ADR-016), Luật Lối Thoát chỉ cho Vạch vô hạn + Cộng dồn Bẫy ẩn (ADR-018), Bot Sảnh Chờ + Thưởng Mực theo `hasBots` + Commit-Reveal Giằng Co + Telemetry 10 sự kiện S6 (ADR-019), và HOTFIX H1–H5 đồng bộ 60s, hoàn trả Huyền thoại `200`, Guide/Onboarding/ActionChoiceModal (ADR-020). Mô phỏng 4.000 ván 4 Bot Khó sau ADR-018: `AvgTurns 11.75 | Draw% 37.43% | T20% 2.48% | TugOfWar% 21.80% | Seats 24.02%–26.15%`.
-  - **Firebase Hosting (`vitrace-3d2f0`):** Live tại `https://vitrace-3d2f0.web.app`.
+  - **Firebase Hosting (`vitrace-3d2f0`):** Live tại `https://vitrace-3d2f0.web.app` (đã deploy đồng bộ `hosting` + `firestore.rules` ngày `2026-12-01`).
 
 ---
 
@@ -91,5 +92,5 @@
 
 ## 4. Việc Cần Làm Tiếp (Cần Hạ tầng Ngoài / Người Thật)
 1. **Thử kín 3–5 người thật:** [docs/AI/PLAYTEST_SCRIPT.md](./PLAYTEST_SCRIPT.md) đã sẵn sàng kèm Telemetry cục bộ 10 sự kiện S6 và nút xuất JSON trong `Cài đặt` (`SettingsModal`).
-2. **Hạ tầng Firebase ngoài repo:** `.env` đã có sẵn trong repo; tiếp tục bật App Check trên Firebase Console, cấu hình Firestore TTL cho field `expiresAt`, và chạy `firebase deploy --only firestore:rules` khi cập nhật rules mới.
+2. **Hạ tầng Firebase Console (ngoài repo):** Bật **Anonymous Sign-In** (hiện đang trả về `auth/admin-restricted-operation` cho khách chưa đăng nhập), bật **App Check**, và cấu hình Firestore TTL cho field `expiresAt`. (`firestore.rules` và `hosting` đã deploy đồng bộ ngày `2026-12-01`).
 3. **Theo dõi cân bằng thực tế:** Tiếp tục thu thập JSON Telemetry từ playtest người thật để đánh giá tỉ lệ thắng/bị lãng phí của Bộ 70 Bút và hiệu ứng Kingmaker 4P.

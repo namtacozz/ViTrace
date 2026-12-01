@@ -1,12 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { AppShell, type AppRoute } from './components/layout/AppShell';
 import { useTheme } from './components/layout/ThemeContext';
 import { roomService, type RoomData } from './services/roomService';
 import { HomePage } from './pages/HomePage';
-import { LobbyPage } from './pages/LobbyPage';
-import { DeckPage } from './pages/DeckPage';
-import { RollPage } from './pages/RollPage';
-import { MatchPage } from './pages/MatchPage';
 import { GuideModal } from './components/modals/GuideModal';
 import { SettingsModal } from './components/modals/SettingsModal';
 import { OnboardingModal } from './components/modals/OnboardingModal';
@@ -14,6 +10,11 @@ import { CloseIconButton } from './components/common/PenVisuals';
 import { soundEngine } from './audio/soundEngine';
 import { musicEngine } from './audio/musicEngine';
 import { telemetryService } from './services/telemetryService';
+
+const LobbyPage = lazy(() => import('./pages/LobbyPage').then((m) => ({ default: m.LobbyPage })));
+const DeckPage = lazy(() => import('./pages/DeckPage').then((m) => ({ default: m.DeckPage })));
+const RollPage = lazy(() => import('./pages/RollPage').then((m) => ({ default: m.RollPage })));
+const MatchPage = lazy(() => import('./pages/MatchPage').then((m) => ({ default: m.MatchPage })));
 
 type HubModal = 'roll' | 'deck' | 'lobby' | null;
 
@@ -230,6 +231,22 @@ export default function App() {
           ? dict.lobby.title
           : '';
 
+  const lazyFallback = (
+    <div
+      role="status"
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        minHeight: '220px',
+        color: 'var(--ink-2)',
+        fontWeight: 700,
+      }}
+    >
+      {language === 'vi' ? 'Đang tải...' : 'Loading...'}
+    </div>
+  );
+
   return (
     <>
       <AppShell
@@ -250,14 +267,16 @@ export default function App() {
         )}
 
         {route === 'match' && activeRoomCode && (
-          <MatchPage
-            roomCode={activeRoomCode}
-            onExitMatch={handleExitMatch}
-            onGoToRoll={() => {
-              setRoute('home');
-              setActiveModal('roll');
-            }}
-          />
+          <Suspense fallback={lazyFallback}>
+            <MatchPage
+              roomCode={activeRoomCode}
+              onExitMatch={handleExitMatch}
+              onGoToRoll={() => {
+                setRoute('home');
+                setActiveModal('roll');
+              }}
+            />
+          </Suspense>
         )}
       </AppShell>
 
@@ -289,22 +308,24 @@ export default function App() {
                   : ''
               }`}
             >
-              {activeModal === 'roll' && (
-                <RollPage onGoToHome={closeHubModal} onClose={closeHubModal} />
-              )}
-              {activeModal === 'deck' && (
-                <DeckPage onDirtyChange={setDeckDirty} onClose={closeHubModal} />
-              )}
-              {activeModal === 'lobby' && activeRoom && (
-                <LobbyPage
-                  room={activeRoom}
-                  onLeaveRoom={handleLeaveRoom}
-                  onGoToDeck={() => {
-                    setReturnToLobbyAfterDeck(true);
-                    setActiveModal('deck');
-                  }}
-                />
-              )}
+              <Suspense fallback={lazyFallback}>
+                {activeModal === 'roll' && (
+                  <RollPage onGoToHome={closeHubModal} onClose={closeHubModal} />
+                )}
+                {activeModal === 'deck' && (
+                  <DeckPage onDirtyChange={setDeckDirty} onClose={closeHubModal} />
+                )}
+                {activeModal === 'lobby' && activeRoom && (
+                  <LobbyPage
+                    room={activeRoom}
+                    onLeaveRoom={handleLeaveRoom}
+                    onGoToDeck={() => {
+                      setReturnToLobbyAfterDeck(true);
+                      setActiveModal('deck');
+                    }}
+                  />
+                )}
+              </Suspense>
             </div>
           </div>
         </div>

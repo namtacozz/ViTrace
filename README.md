@@ -1,5 +1,7 @@
 # ViTrace (Tranh Tâm)
 
+[![CI](https://github.com/namtacozz/ViTrace/actions/workflows/ci.yml/badge.svg)](https://github.com/namtacozz/ViTrace/actions/workflows/ci.yml)
+
 Open-source 2-4 player simultaneous-turn tactical board game on a 9x9 grid. Race from opposite corners to the Center cell using **70 Pens** in a Cozy Monoline Doodle style (Vietnamese & English).
 
 **Live Demo:** https://vitrace-3d2f0.web.app
@@ -32,6 +34,7 @@ npx firebase emulators:exec --only firestore "npx vitest run tests/firestore.rul
 ```
 
 ## Documentation & Contributing
+- Contributing Guide: [CONTRIBUTING.md](./CONTRIBUTING.md)
 - Game Design: [docs/GDD.md](./docs/GDD.md)
 - Visual Design System: [docs/COZYDESIGN.md](./docs/COZYDESIGN.md)
 - Architecture & ADRs: [docs/AI/ARCHITECTURE.md](./docs/AI/ARCHITECTURE.md) | [docs/AI/DECISIONS.md](./docs/AI/DECISIONS.md)
