@@ -2,5 +2,8 @@ node_modules/
 dist/
 .env
 .env.local
+.env.*.local
+.firebase/
+assets/music/
 graphify-out/
 *.log

@@ -1,32 +1,33 @@
-# AGENTS.md — Quy ước Kiến trúc & Ranh giới Dự án ViTrace
+# AGENTS.md — Quy ước Kiến trúc & Bộ nhớ Dự án ViTrace
 
-> File này được Antigravity tự động nạp khi mở workspace. Giữ ngắn gọn, cụ thể và luôn cập nhật khi kiến trúc thay đổi.
+> File này được Antigravity tự động nạp khi mở workspace. Mọi agent phải đọc `docs/AI/` trước khi làm việc.
 
 ## 1. Tổng quan Dự án
 - **Tên dự án:** ViTrace (Tranh Tâm)
-- **Tech Stack:** React + Vite + TypeScript + SVG/CSS Grid + Web Audio API + Firebase (Firestore/RTDB, Host-authoritative) + Vitest
-- **Mục tiêu cốt lõi:** Web game chiến thuật theo lượt 2–4 người trên lưới 9×9, đua về ô Tâm bằng 18 cây Bút, đồ họa ViT Cozy Monoline Doodle v2.1.0 (3 theme: Milk Cream, Cocoa Night, Obsidian Graphite; song ngữ Việt – Anh).
+- **Tech Stack:** React + Vite + TypeScript + SVG/CSS Grid + Web Audio API + Firebase (Firestore Host-authoritative + Offline/Local) + Vitest
+- **Mục tiêu cốt lõi:** Web game chiến thuật theo lượt 2–4 người trên lưới 9×9, đua về ô Tâm bằng 70 cây Bút (Vạch ở khe `EdgeMark`), đồ họa ViT Cozy Monoline Doodle v2.1.0 (2 theme Kem Sữa & Đá Đen, song ngữ Việt – Anh).
 
-## 2. Ranh giới Kiến trúc (Bất khả xâm phạm)
-- `src/engine/`: Thuần logic tất định (Deterministic Resolver, BFS Luật Lối Thoát, PRNG, Bot AI). **ZERO DOM / ZERO React / ZERO Firebase.** Phải chạy được độc lập trong Node/Vitest.
-- `src/config/`: Dữ liệu cấu hình 18 Bút, kinh tế Mực, từ điển song ngữ `vi`/`en`. Không chứa logic xử lý DOM.
-- `src/styles/`: Token màu sắc và component theo `f:\AppMaking\ViT\COZYDESIGN.md`. Cấm dùng màu hex trực tiếp trong component, cấm `box-shadow` có blur, cấm `#000000`, cấm em-dash (`—`) trong chuỗi UI hiển thị.
+## 2. Bộ nhớ AI & Quy trình Tự động Cập nhật (`docs/AI/`)
+- **Trước khi bắt đầu bất kỳ task nào:** Đọc theo thứ tự:
+  1. [docs/AI/README.md](./docs/AI/README.md)
+  2. [docs/AI/PROJECT_STATUS.md](./docs/AI/PROJECT_STATUS.md)
+  3. [docs/AI/ARCHITECTURE.md](./docs/AI/ARCHITECTURE.md)
+  4. [docs/AI/DECISIONS.md](./docs/AI/DECISIONS.md) và [docs/AI/DESIGN_RULES.md](./docs/AI/DESIGN_RULES.md)
+- **Sau khi hoàn tất task (Bắt buộc):** Tự động cập nhật `docs/AI/PROJECT_STATUS.md` (tiến độ mới, kết quả test/build, việc tiếp theo), cập nhật `docs/AI/ARCHITECTURE.md` nếu đổi cấu trúc file, và ghi thêm ADR vào `docs/AI/DECISIONS.md` nếu có quyết định kiến trúc mới.
+
+## 3. Ranh giới Kiến trúc (Bất khả xâm phạm)
+- `src/engine/` & `src/config/`: Thuần logic tất định (`EdgeMark`, BFS Luật Lối Thoát, PRNG, Bot AI). **ZERO DOM / ZERO React / ZERO Firebase.**
+- `src/styles/`: Token màu sắc và component theo `docs/COZYDESIGN.md` và `docs/AI/DESIGN_RULES.md`. Cấm màu hex trực tiếp trong component, cấm `box-shadow` có blur, cấm `#000000`, cấm em-dash (`—`) trong chuỗi UI hiển thị.
 - `src/services/`: Giao tiếp Firebase (cấu hình qua `.env`, có fallback Offline/LocalStorage khi thiếu `.env`).
-- **Chỉ đọc / Cấm sửa:** `docs/GDD.md` (tài liệu gốc chỉ tham chiếu).
 
-## 3. Lệnh Chuẩn (Verification Gates)
+## 4. Lệnh Chuẩn (Verification Gates)
 Mọi thay đổi code bắt buộc vượt qua các cổng sau trước khi báo hoàn tất:
 ```bash
-# Test (Deterministic Engine & 18 Pens)
 npm test
-
-# Typecheck & Build
 npx tsc --noEmit
 npm run build
 ```
 
-## 4. Quy trình Làm việc & Bộ nhớ Dự án
-- **Trước khi bắt đầu:** Đọc `HANDOFF.md` và cập nhật bản đồ AST bằng `graphify update .` (nếu có `graphify-out/`).
-- **Quyết định kiến trúc lớn:** Ghi nhận vào `DECISIONS.md` (ADR ngắn gọn).
-- **Cuối phiên làm việc dài:** Cập nhật `HANDOFF.md` (đã làm gì, đang dở gì, bước tiếp theo).
-- **Git Safety:** Không sửa trực tiếp trên `main` với thay đổi rủi ro cao; tạo nhánh hoặc dùng `git worktree` / swarm `share` workspace.
+## 5. Git & Đồ thị AST
+- Cập nhật bản đồ AST bằng `graphify update .` (nếu có `graphify-out/`).
+- Không sửa trực tiếp trên `main` với thay đổi rủi ro cao; tạo nhánh hoặc dùng `git worktree` / swarm `share` workspace.

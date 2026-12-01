@@ -1,0 +1,397 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function starterPenIds() {
+      return [
+        'chi', 'muc', 'keo', 'tay', 'than', 'ke',
+        'bang', 'giay_can', 'da_quang', 'hoa_ao', 'hoan_vi', 'cau_vong'
+      ];
+    }
+
+    function validPenIds() {
+      return [
+        'chi', 'muc', 'keo', 'tay', 'than', 'ke', 'sap', 'phan',
+        'bun_lay', 'den_pin', 'cua_cat', 'gio_thoi', 'la_chan', 'gai_nhon', 'tham_bay',
+        'cat_lun', 'phong_an', 'nghen_muc', 'chi_kim', 'but_do', 'but_xanh', 'but_den', 'hao_quang',
+        'but_gay', 'cam_ung', 'lo_xo', 'dong_ho_cat', 'xuyen_giay', 'gian_lan', 'tai_xiu',
+        'tinh_ban', 'min_muc',
+        'gom', 'giai_an', 'bang', 'giay_can', 'bay', 'compa', 'mui_ten', 'neo_muc',
+        'nam_cham', 'but_sat', 'buoc_nhay', 'da_quang', 'but_he',
+        'but_xoa', 'but_neon', 'but_tuong', 'thay_boi', 'benh_dich', 'si_vi', 'guong', 'thuc_thoi',
+        'hoan_vi', 'hoa_ao', 'ho_muc', 'xieng_xich', 'luoi_thep',
+        'but_xoa_tuong', 'muc_tran', 'thien_thach', 'mat_do', 'loc_xoay', 'thu_dien',
+        'ma_luong', 'sao_chep',
+        'cau_vong', 'cong', 'dai_tay', 're_muc'
+      ];
+    }
+
+    function validUserKeys(data) {
+      return data.keys().hasOnly([
+        'deviceId', 'displayName', 'avatarId', 'hasOnboarded',
+        'ink', 'collection', 'deck', 'pityRare', 'pityEpic', 'pityLegendary',
+        'dailyMatchesDate', 'dailyMatchesCount', 'totalMatches',
+        'totalWins', 'recentMatches', 'updatedAt', 'recoveryHash',
+        'restoredFromHash', 'username', 'authProvider', 'email'
+      ]) && !('recoveryCode' in data);
+    }
+
+    function validUserSchema(data) {
+      return validUserKeys(data)
+        && data.ink is int
+        && data.ink >= 0
+        && data.collection is list
+        && data.collection.size() <= 70
+        && data.collection.hasOnly(validPenIds())
+        && data.deck is list
+        && data.deck.size() == 12
+        && data.deck.hasOnly(data.collection)
+        && (!('pityEpic' in data) || (data.pityEpic is int && data.pityEpic >= 0))
+        && (!('restoredFromHash' in data) || data.restoredFromHash is string)
+        && (!('username' in data) || data.username is string)
+        && (!('authProvider' in data) || data.authProvider in ['password', 'google', 'anonymous'])
+        && (!('email' in data) || data.email is string);
+    }
+
+    function hasValidRecoveryDoc(data) {
+      return ('restoredFromHash' in data)
+        && data.restoredFromHash is string
+        && exists(/databases/$(database)/documents/recoveryIndex/$(data.restoredFromHash))
+        && get(/databases/$(database)/documents/recoveryIndex/$(data.restoredFromHash)).data.profile is map;
+    }
+
+    function matchesRecoveryDoc(data, recProfile) {
+      return data.ink <= recProfile.ink
+        && data.collection == recProfile.collection;
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && validUserSchema(request.resource.data)
+        && (
+          (
+            request.resource.data.ink >= 0
+            && request.resource.data.ink <= 500
+            && request.resource.data.collection.size() == 12
+            && request.resource.data.collection.hasOnly(starterPenIds())
+            && request.resource.data.collection.hasAll(starterPenIds())
+          )
+          || (
+            hasValidRecoveryDoc(request.resource.data)
+            && matchesRecoveryDoc(
+              request.resource.data,
+              get(/databases/$(database)/documents/recoveryIndex/$(request.resource.data.restoredFromHash)).data.profile
+            )
+          )
+        );
+      allow update: if isSignedIn()
+        && request.auth.uid == userId
+        && validUserSchema(request.resource.data)
+        && (
+          request.resource.data.ink <= resource.data.ink + 120
+          || (
+            hasValidRecoveryDoc(request.resource.data)
+            && matchesRecoveryDoc(
+              request.resource.data,
+              get(/databases/$(database)/documents/recoveryIndex/$(request.resource.data.restoredFromHash)).data.profile
+            )
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /usernames/{username} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /recoveryIndex/{hash} {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isSignedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && request.resource.data.profile is map
+        && request.resource.data.profile.ink <= get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ink
+        && request.resource.data.profile.collection == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.collection;
+      allow update: if isSignedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && request.resource.data.profile is map
+        && request.resource.data.profile.ink <= get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ink
+        && request.resource.data.profile.collection == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.collection;
+      allow delete: if false;
+    }
+
+    match /rooms/{roomCode} {
+      function isHost() {
+        return resource.data.hostId == request.auth.uid;
+      }
+
+      function hostDoc() {
+        return get(/databases/$(database)/documents/rooms/$(roomCode)/players/$(resource.data.hostId));
+      }
+
+      function isCallerInRoom() {
+        return exists(/databases/$(database)/documents/rooms/$(roomCode)/players/$(request.auth.uid));
+      }
+
+      function isHostStale() {
+        return !exists(/databases/$(database)/documents/rooms/$(roomCode)/players/$(resource.data.hostId))
+          || (
+            hostDoc().data.lastSeen is timestamp
+            && (request.time.toMillis() - hostDoc().data.lastSeen.toMillis()) > 45000
+          );
+      }
+
+      function isValidHostMigration() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hostId', 'updatedAt'])
+          && request.resource.data.hostId == request.auth.uid
+          && isCallerInRoom()
+          && isHostStale();
+      }
+
+      function validRoomLastTurnIntents(data) {
+        return !('lastTurnIntentsJson' in data)
+          || data.lastTurnIntentsJson == null
+          || (data.lastTurnIntentsJson is string && data.lastTurnIntentsJson.size() <= 16000);
+      }
+
+      function isSeatOwner(seat, uid) {
+        return seat is map && seat.playerId == uid;
+      }
+
+      function seatDiffCount(oldSeats, newSeats) {
+        return (oldSeats.size() > 0 && newSeats[0] != oldSeats[0] ? 1 : 0)
+          + (oldSeats.size() > 1 && newSeats[1] != oldSeats[1] ? 1 : 0)
+          + (oldSeats.size() > 2 && newSeats[2] != oldSeats[2] ? 1 : 0)
+          + (oldSeats.size() > 3 && newSeats[3] != oldSeats[3] ? 1 : 0);
+      }
+
+      function slotOkOnJoin(oldSeats, newSeats, idx, uid) {
+        return idx >= oldSeats.size()
+          || newSeats[idx] == oldSeats[idx]
+          || (
+            oldSeats[idx] == null
+            && newSeats[idx] is map
+            && newSeats[idx].playerId == uid
+            && newSeats[idx].seatIndex == idx
+            && newSeats[idx].isBot == false
+          );
+      }
+
+      function slotOkOnLeave(oldSeats, newSeats, idx, uid) {
+        return idx >= oldSeats.size()
+          || newSeats[idx] == oldSeats[idx]
+          || (isSeatOwner(oldSeats[idx], uid) && newSeats[idx] == null);
+      }
+
+      function isValidSeatJoinOrLeave() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seats', 'updatedAt'])
+          && resource.data.mode == 'online'
+          && resource.data.seats is list
+          && request.resource.data.seats is list
+          && request.resource.data.seats.size() == resource.data.seats.size()
+          && resource.data.seats.size() >= 2
+          && resource.data.seats.size() <= 4
+          && seatDiffCount(resource.data.seats, request.resource.data.seats) == 1
+          && (
+            (
+              resource.data.status == 'waiting'
+              && !(resource.data.seats.size() > 0 && isSeatOwner(resource.data.seats[0], request.auth.uid))
+              && !(resource.data.seats.size() > 1 && isSeatOwner(resource.data.seats[1], request.auth.uid))
+              && !(resource.data.seats.size() > 2 && isSeatOwner(resource.data.seats[2], request.auth.uid))
+              && !(resource.data.seats.size() > 3 && isSeatOwner(resource.data.seats[3], request.auth.uid))
+              && slotOkOnJoin(resource.data.seats, request.resource.data.seats, 0, request.auth.uid)
+              && slotOkOnJoin(resource.data.seats, request.resource.data.seats, 1, request.auth.uid)
+              && slotOkOnJoin(resource.data.seats, request.resource.data.seats, 2, request.auth.uid)
+              && slotOkOnJoin(resource.data.seats, request.resource.data.seats, 3, request.auth.uid)
+            )
+            || (
+              slotOkOnLeave(resource.data.seats, request.resource.data.seats, 0, request.auth.uid)
+              && slotOkOnLeave(resource.data.seats, request.resource.data.seats, 1, request.auth.uid)
+              && slotOkOnLeave(resource.data.seats, request.resource.data.seats, 2, request.auth.uid)
+              && slotOkOnLeave(resource.data.seats, request.resource.data.seats, 3, request.auth.uid)
+            )
+          );
+      }
+
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isSignedIn()
+        && request.resource.data.hostId == request.auth.uid
+        && validRoomLastTurnIntents(request.resource.data);
+      allow update: if isSignedIn()
+        && (isHost() || isValidHostMigration() || isValidSeatJoinOrLeave())
+        && validRoomLastTurnIntents(request.resource.data);
+      allow delete: if isSignedIn() && isHost();
+
+      match /players/{playerId} {
+        allow get: if isSignedIn();
+        allow list: if isSignedIn() && isCallerInRoom();
+        allow create: if isSignedIn()
+          && get(/databases/$(database)/documents/rooms/$(roomCode)).data.status == 'waiting'
+          && request.resource.data.lastSeen == request.time
+          && (
+            request.auth.uid == playerId
+            || (
+              request.resource.data.isBot == true
+              && get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostId == request.auth.uid
+            )
+          );
+        allow update: if isSignedIn()
+          && request.resource.data.lastSeen == request.time
+          && (
+            request.auth.uid == playerId
+            || (
+              resource.data.isBot == true
+              && request.resource.data.isBot == true
+              && get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostId == request.auth.uid
+            )
+          );
+        allow delete: if isSignedIn() && (
+          request.auth.uid == playerId
+          || (
+            resource.data.isBot == true
+            && get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostId == request.auth.uid
+          )
+        );
+      }
+
+      match /intents/{intentId} {
+        allow read: if isSignedIn() && isCallerInRoom();
+        allow create: if isSignedIn()
+          && isCallerInRoom()
+          && (
+            request.resource.data.revealed == true
+            || !request.resource.data.keys().hasAny([
+              'type', 'direction', 'target', 'targetEdge', 'targetPlayerId', 'intentJson', 'salt'
+            ])
+          )
+          && (
+            (
+              request.resource.data.playerId == request.auth.uid
+              && request.resource.data.revealed == false
+            )
+            || (
+              request.resource.data.isBot == true
+              && get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostId == request.auth.uid
+            )
+          );
+        allow update: if isSignedIn()
+          && isCallerInRoom()
+          && (
+            request.resource.data.revealed == true
+            || !request.resource.data.keys().hasAny([
+              'type', 'direction', 'target', 'targetEdge', 'targetPlayerId', 'intentJson', 'salt'
+            ])
+          )
+          && (
+            resource.data.playerId == request.auth.uid
+            || (
+              resource.data.isBot == true
+              && get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostId == request.auth.uid
+            )
+          )
+          && request.resource.data.commitHash == resource.data.commitHash
+          && request.resource.data.turn == resource.data.turn
+          && request.resource.data.playerId == resource.data.playerId
+          && (!('salt' in request.resource.data) || request.resource.data.salt is string)
+          && (
+            request.resource.data.revealed == resource.data.revealed
+            || (resource.data.revealed == false && request.resource.data.revealed == true)
+          );
+        allow delete: if isSignedIn() && (
+          (
+            resource.data.playerId == request.auth.uid
+            && resource.data.revealed == false
+          )
+          || (
+            get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostId == request.auth.uid
+            && resource.data.turn < get(/databases/$(database)/documents/rooms/$(roomCode)).data.currentTurn
+          )
+        );
+      }
+
+      match /tugChoices/{choiceId} {
+        allow read: if isSignedIn() && isCallerInRoom();
+        allow create: if isSignedIn()
+          && isCallerInRoom()
+          && request.resource.data.round is int
+          && request.resource.data.round >= 1
+          && choiceId == (string(request.resource.data.round) + '_' + request.resource.data.playerId)
+          && request.resource.data.commitHash is string
+          && request.resource.data.commitHash.size() > 0
+          && (
+            request.resource.data.revealed == true
+            || !request.resource.data.keys().hasAny(['choice', 'salt'])
+          )
+          && (
+            (
+              request.resource.data.playerId == request.auth.uid
+              && request.resource.data.revealed == false
+              && (!('isBot' in request.resource.data) || request.resource.data.isBot == false)
+            )
+            || (
+              request.resource.data.isBot == true
+              && get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostId == request.auth.uid
+              && exists(/databases/$(database)/documents/rooms/$(roomCode)/players/$(request.resource.data.playerId))
+              && get(/databases/$(database)/documents/rooms/$(roomCode)/players/$(request.resource.data.playerId)).data.isBot == true
+            )
+          );
+        allow update: if isSignedIn()
+          && isCallerInRoom()
+          && (
+            request.resource.data.revealed == true
+            || !request.resource.data.keys().hasAny(['choice', 'salt'])
+          )
+          && (
+            resource.data.playerId == request.auth.uid
+            || (
+              resource.data.isBot == true
+              && get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostId == request.auth.uid
+            )
+          )
+          && request.resource.data.commitHash == resource.data.commitHash
+          && request.resource.data.round == resource.data.round
+          && request.resource.data.playerId == resource.data.playerId
+          && (
+            request.resource.data.revealed == resource.data.revealed
+            || (resource.data.revealed == false && request.resource.data.revealed == true)
+          )
+          && (!('salt' in request.resource.data) || request.resource.data.salt is string);
+        allow delete: if isSignedIn()
+          && get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostId == request.auth.uid;
+      }
+
+      match /messages/{messageId} {
+        allow read: if isSignedIn() && isCallerInRoom();
+        allow create: if isSignedIn()
+          && isCallerInRoom()
+          && request.resource.data.keys().hasOnly([
+            'playerId', 'playerName', 'playerColorIndex', 'text', 'createdAt'
+          ])
+          && request.resource.data.playerId == request.auth.uid
+          && request.resource.data.playerName is string
+          && request.resource.data.playerName.size() >= 1
+          && request.resource.data.playerName.size() <= 40
+          && request.resource.data.playerColorIndex is int
+          && request.resource.data.playerColorIndex >= 0
+          && request.resource.data.playerColorIndex <= 3
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 300
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
